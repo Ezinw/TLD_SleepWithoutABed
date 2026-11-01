@@ -24,7 +24,7 @@ namespace SleepWithoutABed
                 // If no bed exists, create a temporary bedroll
                 if (__instance.m_Bed == null && _tempBedroll == null)
                 {
-                    GearItem bedrollPrefab = GearItem.LoadGearItemPrefab("GEAR_BedRoll");
+                    GearItem bedrollPrefab = GearItem.InstantiateGearItem("GEAR_BedRoll");
 
                     if (bedrollPrefab != null)
                     {

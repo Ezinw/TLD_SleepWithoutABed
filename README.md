@@ -14,10 +14,10 @@ Health Recovery Adjustment:
 - Health is restored similarly to using a bed but at an adjusted rate (adjustable setting).
 
 Low health sleep interruption:
-- Interrupts sleep or passing time if health goes below the threshold (adjustable setting), giving a chance of survival. Can also be applied to real beds/bedrolls (enabled by default).
+- Interrupts sleep or passing time if health goes below the threshold (adjustable setting), giving a chance of survival. Can also be applied to real beds/bedrolls(enabled by default).
 
 Requirements:
-- [The Long Dark](https://www.thelongdark.com/) (v2.51)
+- [The Long Dark](https://www.thelongdark.com/) (v2.59)
 - [MelonLoader](https://github.com/LavaGang/MelonLoader.Installer/blob/master/README.md#how-to-install-re-install-or-update-melonloader/)  (v0.7.2)
 - [ModSettings](https://github.com/DigitalzombieTLD/ModSettings/releases/)
 
