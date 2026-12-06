@@ -29,6 +29,7 @@ namespace SleepWithoutABed
                     if (bedrollPrefab != null)
                     {
                         GameObject bedrollObject = GearItem.InstantiateDepletedGearPrefab(bedrollPrefab.gameObject);
+                        GearManager.DestroyGearObject(bedrollPrefab.gameObject); // InstantiateGearItem made a real bedroll; only its copy is used
                         GearItem tempBedroll = bedrollObject.GetComponent<GearItem>();
 
                         if (tempBedroll != null)
@@ -211,7 +212,7 @@ namespace SleepWithoutABed
             }
 
             // Check if the temporary bedroll exists
-            if (interrupted && SWaB._tempBedroll != null)
+            if (SWaB._tempBedroll != null)
             {
                 GearManager.DestroyGearObject(SWaB._tempBedroll.gameObject); // Destroy temporary bedroll if it does exist
                 SWaB._tempBedroll = null;
