@@ -47,7 +47,7 @@ namespace SleepWithoutABed
 
         [Name("         - Low Health Sleep Interruption")]
         [Description("Interrupts sleep/passing time if health drops below the threshold, giving a chance of survival. \n\nA setting of 0.10 will wake the player at 10% health. (Mod default = 0.10)")]
-        [Slider(0.05f, 0.20f, NumberFormat = "{0:0.00}")]
+        [Slider(0.05f, 0.25f, NumberFormat = "{0:0.00}")]
         public float sleepInterruptionThreshold = 0.10f;
 
         [Name("         - Interruption Cooldown")]

@@ -1,5 +1,6 @@
-﻿using Il2Cpp;
-using HarmonyLib;
+﻿using HarmonyLib;
+using Il2Cpp;
+//using MelonLoader;
 using UnityEngine;
 
 namespace SleepWithoutABed
@@ -9,12 +10,10 @@ namespace SleepWithoutABed
     public static class SWaB_SleepInterruption
     {
         private static float lastInterruptionTime = -1f; // Indicates no interruptions yet
-        private static bool lastInterruptionWasConditionBased = false; // Tracks if the last interruption was due to low health
-        private static float interruptionCooldown = Settings.settings.interruptionCooldown; // Cooldown period in seconds
 
         static void Postfix(Rest __instance)
         {
-            if (__instance == null || GameManager.GetPlayerManagerComponent().PlayerIsDead())
+            if (__instance == null || !__instance.IsSleeping() || GameManager.GetPlayerManagerComponent().PlayerIsDead())
                 return;
 
             bool applyInterruptToBeds = Settings.settings.applyInterruptToBeds;
@@ -38,20 +37,21 @@ namespace SleepWithoutABed
             // Check if the player is freezing
             bool isFreezing = freezingComponent.IsFreezing();
 
-            float currentTime = Time.time;
+            float currentTime = Time.realtimeSinceStartup;
+            float interruptionCooldown = Settings.settings.interruptionCooldown;
 
-            // Only apply cooldown if the last interruption was condition-based
-            if (lastInterruptionWasConditionBased && lastInterruptionTime >= 0 && currentTime - lastInterruptionTime < interruptionCooldown)
+            // Check if the interruption cooldown has expired
+            if (lastInterruptionTime >= 0 && currentTime - lastInterruptionTime < interruptionCooldown)
                 return;
 
             // Only interrupt sleep if the player's condition is below the threshold and the player is freezing.
             if (currentConditionPercentage < conditionThreshold && isFreezing)
             {
-                __instance.EndSleeping(true); // Interrupt sleep
+                lastInterruptionTime = currentTime; // Record interruption time
 
-                // Record interruption time and mark it as condition-based
-                lastInterruptionTime = currentTime;
-                lastInterruptionWasConditionBased = true;
+                //MelonLogger.Msg(ConsoleColor.Red, $"[SWaB] Interruption cooldown started <Sleep> | Duration: {interruptionCooldown}s");
+
+                __instance.EndSleeping(true); // Interrupt sleep
 
                 // Optional HUD message
                 if (Settings.settings.hudMessage)
@@ -62,11 +62,6 @@ namespace SleepWithoutABed
                 // Fade in after interruption
                 CameraFade.FadeIn(0.5f, 0f, null);
             }
-            else
-            {
-                // If interrupted for another reason(WakeUpCall), do NOT apply cooldown
-                lastInterruptionWasConditionBased = false;
-            }
         }
     }
 
@@ -76,12 +71,10 @@ namespace SleepWithoutABed
     public static class SWaB_PassTimeInterruption
     {
         private static float lastInterruptionTime = -1f; // Indicates no interruptions yet
-        private static bool lastInterruptionWasConditionBased = false; // Tracks if the last interruption was due to low health
-        private static float interruptionCooldown = Settings.settings.interruptionCooldown; // Cooldown period in seconds
 
         static void Postfix(PassTime __instance)
         {
-            if (__instance == null || GameManager.GetPlayerManagerComponent().PlayerIsDead())
+            if (__instance == null || !__instance.IsPassingTime() || GameManager.GetPlayerManagerComponent().PlayerIsDead())
                 return;
 
             bool applyInterruptToBeds = Settings.settings.applyInterruptToBeds;
@@ -105,30 +98,26 @@ namespace SleepWithoutABed
             // Check if the player is freezing
             bool isFreezing = freezingComponent.IsFreezing();
 
-            float currentTime = Time.time;
+            float currentTime = Time.realtimeSinceStartup;
+            float interruptionCooldown = Settings.settings.interruptionCooldown;
 
-            // Only apply cooldown if the last interruption was condition-based
-            if (lastInterruptionWasConditionBased && lastInterruptionTime >= 0 && currentTime - lastInterruptionTime < interruptionCooldown)
+            // Check if the interruption cooldown has expired
+            if (lastInterruptionTime >= 0 && currentTime - lastInterruptionTime < interruptionCooldown)
                 return;
 
             // Only interrupt passing time if the player's condition is below the threshold and the player is freezing.
             if (currentConditionPercentage < conditionThreshold && isFreezing)
             {
-                __instance.End(); // Interrupt passing time
+                lastInterruptionTime = currentTime; // Record interruption time
 
-                // Record interruption time and mark it as condition-based
-                lastInterruptionTime = currentTime;
-                lastInterruptionWasConditionBased = true;
+                //MelonLogger.Msg(ConsoleColor.Red, $"[SWaB] Interruption cooldown started <PassTime> | Duration: {interruptionCooldown}s");
+
+                __instance.End(); // Interrupt passing time
 
                 if (Settings.settings.hudMessage)
                 {
                     HUDMessage.AddMessage(Localization.Get("You are about to fade into the long dark. Seek shelter and warmth!"), 5f, false, false);
                 }
-            }
-            else
-            {
-                // If interrupted for another reason(WakeUpCall), do NOT apply cooldown
-                lastInterruptionWasConditionBased = false;
             }
         }
     }

@@ -1,16 +1,21 @@
 ﻿using HarmonyLib;
 using Il2Cpp;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+//using MelonLoader;
 
 namespace SleepWithoutABed
 {
     [HarmonyPatch(typeof(Panel_Rest), nameof(Panel_Rest.Enable), new Type[] { typeof(bool), typeof(bool) })]
     public class SWaB
     {
-        public static GearItem? _tempBedroll = null;
+        public static GearItem _tempBedroll = null;
 
         static void Prefix(Panel_Rest __instance, ref bool enable, ref bool passTimeOnly)
         {
+            if (__instance == null)
+                return;
+
             passTimeOnly = false; // Enable sleep option
 
             // Rest panel opened
@@ -24,33 +29,44 @@ namespace SleepWithoutABed
                 // If no bed exists, create a temporary bedroll
                 if (__instance.m_Bed == null && _tempBedroll == null)
                 {
-                    GearItem bedrollPrefab = GearItem.InstantiateGearItem("GEAR_BedRoll");
+                    GameObject bedrollPrefab = Addressables.LoadAssetAsync<GameObject>("GEAR_BedRoll").WaitForCompletion(); // Load bedroll prefab
+                    if (bedrollPrefab == null)
+                        return;
+                    
+                    GameObject bedrollObject = GearItem.InstantiateDepletedGearPrefab(bedrollPrefab); // Instantiate depleted bedroll prefab
+                    if (bedrollObject == null)
+                        return;
 
-                    if (bedrollPrefab != null)
+                    // Get the required components
+                    GearItem tempBedroll = bedrollObject.GetComponent<GearItem>();
+                    Bed bedComponent = bedrollObject.GetComponent<Bed>();
+
+                    // Destroy the bedroll if required components are missing
+                    if (tempBedroll == null || bedComponent == null)
                     {
-                        GameObject bedrollObject = GearItem.InstantiateDepletedGearPrefab(bedrollPrefab.gameObject);
-                        GearItem tempBedroll = bedrollObject.GetComponent<GearItem>();
-
-                        if (tempBedroll != null)
-                        {
-                            tempBedroll.m_CurrentHP = Mathf.Max(2f, tempBedroll.m_CurrentHP); // Assign 2% condition to ensure there's no warmth bonus from temporary bedroll
-                            tempBedroll.m_WornOut = false; // Temporary bedroll is not worn out
-                            tempBedroll.m_InPlayerInventory = false; // Do not place temporary bedroll in inventory
-                            tempBedroll.gameObject.transform.position = GameManager.GetPlayerTransform().position;
-                            tempBedroll.gameObject.SetActive(true);
-
-                            Bed bedComponent = tempBedroll.GetComponent<Bed>();
-                            if (bedComponent != null)
-                            {
-                                __instance.m_Bed = bedComponent;
-                                _tempBedroll = tempBedroll;
-
-                                bedComponent.m_OpenAudio = null; // Disable bedroll opening audio
-                                bedComponent.m_CloseAudio = null; // Disable bedroll closing audio
-                                bedComponent.SetState(BedRollState.Placed); // Set temporary bedroll as placed
-                            }
-                        }
+                        GearManager.DestroyGearObject(bedrollObject);
+                        return;
                     }
+
+                    tempBedroll.m_DisableSerialization = true; // Prevent temporary bedroll from serializing after it has been created
+                    tempBedroll.m_CurrentHP = 2f; // Assign 2% condition to ensure there's no warmth bonus from temporary bedroll
+                    tempBedroll.m_WornOut = false; // Temporary bedroll is not worn out
+                    tempBedroll.m_InPlayerInventory = false; // Do not place temporary bedroll in inventory
+                    bedrollObject.transform.position = GameManager.GetPlayerTransform().position;
+                    bedrollObject.SetActive(true);
+
+                    __instance.m_Bed = bedComponent;
+                    _tempBedroll = tempBedroll;
+
+                    bedComponent.m_OpenAudio = null; // Disable bedroll opening audio
+                    bedComponent.m_CloseAudio = null; // Disable bedroll closing audio
+                    bedComponent.SetState(BedRollState.Placed); // Set temporary bedroll as placed
+
+                    // Make sure temporary bedroll mesh is not visible when placed
+                    bedComponent.m_BedRollMesh?.SetActive(false);
+                    bedComponent.m_BedRollPlacedMesh?.SetActive(false);
+
+                    //MelonLogger.Msg(ConsoleColor.Yellow, $"[SWaB] Temporary bedroll created | ID: {_tempBedroll.gameObject.GetInstanceID()}");
                 }
             }
 
@@ -65,13 +81,16 @@ namespace SleepWithoutABed
                     }
                 }
 
-                if (__instance.m_Bed != null && __instance.m_Bed == _tempBedroll?.GetComponent<Bed>()) // If the bed is temporary
+                else if (__instance.m_Bed != null && __instance.m_Bed == _tempBedroll?.GetComponent<Bed>()) // If the bed is temporary
                 {
                     if (!GameManager.GetRestComponent().IsSleeping()) // If player is not sleeping
                     {
                         if (_tempBedroll != null)
                         {
                             GearManager.DestroyGearObject(_tempBedroll.gameObject); // Destroy temporary bedroll when rest panel is closed
+
+                            //MelonLogger.Msg(ConsoleColor.Green, $"[SWaB] Temporary bedroll destroyed <Rest Panel closed> | ID: {_tempBedroll.gameObject.GetInstanceID()}");
+
                             _tempBedroll = null;
 
                             __instance.m_Bed = null; // Reset bed reference
@@ -203,7 +222,7 @@ namespace SleepWithoutABed
     [HarmonyPatch(typeof(Rest), nameof(Rest.EndSleeping), new Type[] { typeof(bool) })]
     public class SWaB_EndSleeping
     {
-        static void Postfix(Rest __instance, ref bool interrupted)
+        static void Postfix(Rest __instance)
         {
             if (__instance == null)
             {
@@ -211,9 +230,12 @@ namespace SleepWithoutABed
             }
 
             // Check if the temporary bedroll exists
-            if (interrupted && SWaB._tempBedroll != null)
+            if (SWaB._tempBedroll != null)
             {
-                GearManager.DestroyGearObject(SWaB._tempBedroll.gameObject); // Destroy temporary bedroll if it does exist
+                GearManager.DestroyGearObject(SWaB._tempBedroll.gameObject); // Destroy temporary bedroll when rest panel is closed
+
+                //MelonLogger.Msg(ConsoleColor.Green, $"[SWaB] Temporary bedroll destroyed | ID: {SWaB._tempBedroll.gameObject.GetInstanceID()}");
+
                 SWaB._tempBedroll = null;
             }
 
@@ -270,7 +292,33 @@ namespace SleepWithoutABed
         }
     }
 
-    
+
+    // When passing time ends, destroy temporary bedroll if it exists and reset bed reference
+    [HarmonyPatch(typeof(PassTime), nameof(PassTime.End))]
+    public class SWaB_EndPassTime
+    {
+        static void Postfix(PassTime __instance)
+        {
+            if (__instance == null)
+            {
+                return;
+            }
+
+            // Check if the temporary bedroll exists
+            if (SWaB._tempBedroll != null)
+            {
+                GearManager.DestroyGearObject(SWaB._tempBedroll.gameObject); // Destroy temporary bedroll when passing time ends
+
+                //MelonLogger.Msg(ConsoleColor.Green, $"[SWaB] Temporary bedroll destroyed | ID: {SWaB._tempBedroll.gameObject.GetInstanceID()}");
+
+                SWaB._tempBedroll = null;
+            }
+
+            __instance.m_Bed = null; // Reset bed reference
+        }
+    }
+
+
     // Close rest panel when the player begins sleeping
     [HarmonyPatch(typeof(PlayerManager), nameof(PlayerManager.PlayerIsSleeping))]
     public class SWaB_RestPanelX

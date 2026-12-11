@@ -1,24 +1,40 @@
-
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
         <TargetFramework>net6.0</TargetFramework>
-        <LangVersion>Latest</LangVersion>
+        <LangVersion>10.0</LangVersion>
         <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
+        <Nullable>disable</Nullable>
         <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
         <DebugType>embedded</DebugType>
         <Platforms>x64</Platforms>
     </PropertyGroup>
 
+    <!-- Define the project references directory -->
     <PropertyGroup>
         <ReferencesFolder>$(MSBuildProjectDirectory)\..\ProjectReferences</ReferencesFolder>
     </PropertyGroup>
 
-    <ItemGroup>
-        <Reference Include="$(ReferencesFolder)\*.dll">
+    <!-- Prevent referenced assemblies from being copied to the output folder -->
+    <ItemDefinitionGroup>
+        <Reference>
             <Private>false</Private>
         </Reference>
+    </ItemDefinitionGroup>
+
+    <!-- Project references -->
+    <ItemGroup>
+        <Reference Include="0Harmony" HintPath="$(ReferencesFolder)\0Harmony.dll" />
+        <Reference Include="Assembly-CSharp" HintPath="$(ReferencesFolder)\Assembly-CSharp.dll" />
+        <Reference Include="Il2CppInterop.Runtime" HintPath="$(ReferencesFolder)\Il2CppInterop.Runtime.dll" />
+        <Reference Include="Il2Cppmscorlib" HintPath="$(ReferencesFolder)\Il2Cppmscorlib.dll" />
+        <Reference Include="Il2CppTLD.Addressables" HintPath="$(ReferencesFolder)\Il2CppTLD.Addressables.dll" />
+        <Reference Include="MelonLoader" HintPath="$(ReferencesFolder)\MelonLoader.dll" />
+        <Reference Include="ModSettings" HintPath="$(ReferencesFolder)\ModSettings.dll" />
+        <Reference Include="Unity.Addressables" HintPath="$(ReferencesFolder)\Unity.Addressables.dll" />
+        <Reference Include="Unity.ResourceManager" HintPath="$(ReferencesFolder)\Unity.ResourceManager.dll" />
+        <Reference Include="UnityEngine" HintPath="$(ReferencesFolder)\UnityEngine.dll" />
+        <Reference Include="UnityEngine.CoreModule" HintPath="$(ReferencesFolder)\UnityEngine.CoreModule.dll" />
     </ItemGroup>
 
 </Project>
